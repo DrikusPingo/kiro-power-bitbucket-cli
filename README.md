@@ -36,23 +36,23 @@ edit PRs, merge (with confirmation), and run local git operations.
 | `create_pr_review` | Approve, request changes, or comment. Bitbucket has no review body, so a body is posted as a PR comment first, then the verdict is recorded. |
 | `add_pr_review_comment` | Inline comment on a file and line (`side` `RIGHT` = new, `LEFT` = old). |
 | `reply_to_review_comment` | Reply within a thread by comment id. |
-| `resolve_review_thread` | Resolve a thread by its root comment id (`threads[].id` from `get_pr_reviews`). |
+| `resolve_review_thread` | Resolve a thread by PR `number` and its root comment id (`threads[].id` from `get_pr_reviews`). |
 | `add_pr_comment` | Top-level comment on a PR. |
 
 ### Author a PR (author perspective) - writes
 
 | Tool | What it does |
 |---|---|
-| `create_pr` | Open a PR. Head defaults to the workspace's current branch, base to the repo's main branch. |
+| `create_pr` | Open a PR. Head defaults to the workspace's current branch, base to the repo's main branch. Optional `draft`, `closeSourceBranch` (delete the source branch on merge) and `repoDir`. |
 | `update_pr` | Edit title/body/destination and/or mark a draft ready. |
 | `request_reviewers` | Add reviewers (uuid like `{...}` or account id), keeping existing ones. |
-| `merge_pr` | Merge (`merge`, `squash`, `rebase`, `fast-forward`). **Only runs with `confirm: true`.** |
+| `merge_pr` | Merge (`merge`, `squash`, `rebase`, `fast-forward`), with optional `closeSourceBranch` and a merge commit `message`. **Only runs with `confirm: true`.** |
 
 ### Bridge review and local code
 
 | Tool | What it does |
 |---|---|
-| `pr_checkout` | Fetch a PR's source branch (from `origin`, or from the fork by URL) and switch to it. An existing local branch is only fast-forwarded. |
+| `pr_checkout` | Fetch a PR's source branch (from `origin`, or from the fork by URL) and switch to it. An existing local branch is only fast-forwarded. Accepts `repoDir`. Git uses your own git credentials for the fetch, not the API token. |
 
 ### Local git
 
@@ -108,14 +108,22 @@ The power ships a prebuilt, self-contained server bundle
 
 1. Create a token at <https://id.atlassian.com/manage-profile/security/api-tokens>
    with **Create API token with scopes**, app **Bitbucket**, and these scopes:
-   - `read:user:bitbucket` (startup check, `list_review_requests`)
-   - `read:repository:bitbucket` (`get_repo`)
-   - `read:pullrequest:bitbucket` (all PR reads, comments)
-   - `write:pullrequest:bitbucket` (approve, request changes, create, edit, merge)
-   Drop the write scope for a read-only experience; write tools then fail with a 403.
+   - `read:user:bitbucket` (`list_review_requests`; the startup check tolerates it
+     being absent and only warns)
+   - `read:repository:bitbucket` (`get_repo`; likely also needed by `get_pr_diff`,
+     which redirects to a repository diff URL - this has not been verified)
+   - `read:pullrequest:bitbucket` (all PR reads, plus posting comments, replies,
+     inline comments and resolving threads)
+   - `write:pullrequest:bitbucket` (approve, request changes, create, edit,
+     request reviewers, merge)
+
+   Atlassian lets `read:pullrequest` post comments, so dropping the write scope does
+   **not** make the power read-only: comment tools still work, and only approve,
+   request changes, create, update, request reviewers and merge fail with a 403.
 2. Install the power and reconnect the `bitbucket-cli` server. On first start it
-   creates `config.json` in the power's data folder
-   (`~/.kiro/powers/data/kiro-power-bitbucket-cli/`) and exits with its path.
+   creates `config.json` and exits with its path. The folder is the host-provided
+   `PLUGIN_DATA` directory, falling back to
+   `~/.kiro/powers/data/kiro-power-bitbucket-cli/` when that is not set.
 3. Fill it in and reconnect:
    ```json
    {
@@ -150,8 +158,9 @@ update, and it is what gets published.
   node dist/index.js
   ```
   A clean start prints `[bitbucket-cli] read/write MCP server started (Bitbucket API + git)`.
-- **Corporate TLS inspection** - the server trusts the OS certificate store on
-  Node 22+. On older Node, set `NODE_EXTRA_CA_CERTS`.
+- **Corporate TLS inspection** - the server merges the OS certificate store into
+  Node's trust list when the runtime supports it (Node 22.19+ or 24.5+). On older
+  Node, set `NODE_EXTRA_CA_CERTS`.
 
 ## Known limits
 
