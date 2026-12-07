@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "bitbucket-cli",
+  "version": "1.0.0",
+  "description": "Bitbucket Cloud and git integration. Runs a local MCP server for the full pull request review lifecycle from both sides - as a reviewer (read diffs, reviews and threads, list review requests, approve/request-changes/comment, inline comments, replies, resolve threads) and as an author (create/edit PRs, request reviewers, mark ready, check CI, merge) - plus read tools for PRs and repos, and local git operations (status, log, diff, branch, add, commit, push, pull, fetch, merge, stash, checkout) against the open workspace repo. Talks to the Bitbucket Cloud REST API 2.0 using a per-user Atlassian email + API token kept outside the power folder. Reads and writes, with two safety boundaries: a request/command allow-list and a deny check that refuses DELETE requests, history rewrites (force push), destructive local loss (reset --hard, clean, branch -D), and merges without explicit confirmation.",
+  "author": {
+    "name": "Luke Worthington"
+  },
+  "keywords": [
+    "bitbucket",
+    "bitbucket cloud",
+    "git",
+    "pull requests",
+    "pr review",
+    "code review",
+    "version control"
+  ],
+  "license": "MIT"
+}
